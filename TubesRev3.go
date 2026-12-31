@@ -100,6 +100,9 @@ func pinjamanBuku(data *arrayBuku, jumlahBuku int, transaksi *arrayTransaksi, ju
 	return true
 }
 
+
+
+
 // kembalikanBuku: Mengembalikan buku berdasarkan ID transaksi.
 // I.S.: Data transaksi dan ID transaksi yang dicari sudah ada.
 // F.S.: Stok buku bertambah, transaksi dihapus, mengembalikan true jika berhasil atau false jika gagal.
@@ -123,6 +126,30 @@ func kembalikanBuku(data *arrayBuku, jumlahBuku int, transaksi *arrayTransaksi, 
 	}
 	return false
 }
+// hitungDenda: Menghitung denda keterlambatan buku (> 7 hari).
+// I.S.: hariBerlalu adalah jumlah hari sejak buku dipinjam.
+// F.S.: Mengembalikan 0 jika <= 7 hari, atau (hariBerlalu - 7) * 1000 jika > 7 hari.
+func hitungDenda(hariBerlalu int) int {
+	if hariBerlalu > 7 {
+		return (hariBerlalu - 7) * 1000
+	}
+	return 0
+}
+
+// kembalikanDenganDenda: Memproses pengembalian buku sekaligus menghitung denda.
+// I.S.: Data buku, transaksi, ID transaksi, dan jumlah hari berlalu sudah diinput.
+// F.S.: Jika transaksi ditemukan, stok buku kembali dan total denda dikembalikan.
+func kembalikanDenganDenda(data *arrayBuku, jumlahBuku int, transaksi *arrayTransaksi, jumlahTransaksi *int, idTransaksi int, hariBerlalu int) (bool, int) {
+	denda := hitungDenda(hariBerlalu)
+	berhasil := kembalikanBuku(data, jumlahBuku, transaksi, jumlahTransaksi, idTransaksi)
+	if !berhasil {
+		return false, 0
+	}
+	return true, denda
+}
+
+
+
 
 // tampilkanBuku: Menampilkan tabel data buku.
 // I.S.: Data buku dan daftar indeks sudah tersedia.
@@ -312,27 +339,7 @@ func tampilkanBukuStatus(data *arrayBuku, transaksi *arrayTransaksi, jumlahBuku,
 	fmt.Println("+------+---------------------------+----------------------+--------+------------+----------+")
 }
 
-// hitungDenda: Menghitung denda keterlambatan buku (> 7 hari).
-// I.S.: hariBerlalu adalah jumlah hari sejak buku dipinjam.
-// F.S.: Mengembalikan 0 jika <= 7 hari, atau (hariBerlalu - 7) * 1000 jika > 7 hari.
-func hitungDenda(hariBerlalu int) int {
-	if hariBerlalu > 7 {
-		return (hariBerlalu - 7) * 1000
-	}
-	return 0
-}
 
-// kembalikanDenganDenda: Memproses pengembalian buku sekaligus menghitung denda.
-// I.S.: Data buku, transaksi, ID transaksi, dan jumlah hari berlalu sudah diinput.
-// F.S.: Jika transaksi ditemukan, stok buku kembali dan total denda dikembalikan.
-func kembalikanDenganDenda(data *arrayBuku, jumlahBuku int, transaksi *arrayTransaksi, jumlahTransaksi *int, idTransaksi int, hariBerlalu int) (bool, int) {
-	denda := hitungDenda(hariBerlalu)
-	berhasil := kembalikanBuku(data, jumlahBuku, transaksi, jumlahTransaksi, idTransaksi)
-	if !berhasil {
-		return false, 0
-	}
-	return true, denda
-}
 
 // main: Prosedur utama menjalankan program CLI.
 // I.S.: Program dimulai dan data awal belum dimuat ke array utama.
@@ -462,7 +469,7 @@ func main() {
 			tungguEnter(scanner)
 		case "7":
 			bersihkanLayar()
-			fmt.Println("=== PENGEMBALIAN BUKU & CEK DENDA (>7 HARI) ===")
+			fmt.Println("=== PENGEMBALIAN BUKU")
 			tampilkanPeminjaman(&transaksi, jumlahTransaksi)
 			id, lanjut := bacaBilangan(scanner, "ID transaksi yang dikembalikan: ")
 			if !lanjut {
