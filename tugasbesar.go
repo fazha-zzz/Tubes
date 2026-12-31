@@ -41,6 +41,8 @@ func dataAwal() (arrayBuku, int) {
 	return data, 4
 }
 
+
+
 func indeksBuku(data *arrayBuku, jumlah int, id string) int {
 	for i := 0; i < jumlah; i++ {
 		if strings.EqualFold(data[i].idbuku, strings.TrimSpace(id)) {
@@ -49,6 +51,9 @@ func indeksBuku(data *arrayBuku, jumlah int, id string) int {
 	}
 	return -1
 }
+
+
+
 
 func pinjamanBuku(data *arrayBuku, jumlahBuku int, transaksi *arrayTransaksi, jumlahTransaksi *int, id, peminjam string, jumlah int) bool {
 	// mencari kondisi apakah memenuhi syarat untuk melakukan peminjaman buku. Jika tidak memenuhi syarat, fungsi akan mengembalikan nilai false. Jika memenuhi syarat, fungsi akan menambahkan transaksi peminjaman buku ke dalam array transaksi dan mengurangi jumlah buku yang tersedia di array data.

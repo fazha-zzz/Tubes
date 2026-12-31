@@ -32,21 +32,9 @@ type arrayTransaksi [NMAX]TransaksiPeminjaman
 type arrayBuku [NMAX]Peminjaman
 type arrayIndeks [NMAX]int
 
-// bersihkanLayar: Membersihkan layar terminal.
-// I.S.: Layar menampilkan output sebelumnya.
-// F.S.: Layar menjadi bersih.
-func bersihkanLayar() {
-	fmt.Print("\033[H\033[2J")
-}
 
-// tungguEnter: Menahan layar sampai user tekan Enter.
-// I.S.: Pesan output sedang tampil.
-// F.S.: User sudah menekan Enter.
-func tungguEnter(scanner *bufio.Scanner) {
-	fmt.Print("\nTekan ENTER untuk melanjutkan...")
-	scanner.Scan()
-}
 
+// **********************************************************************
 // dataAwal: Mengisi data buku awal (dummy).
 // I.S.: Array buku masih kosong.
 // F.S.: Terisi 4 buku dummy dan jumlah = 4.
@@ -58,19 +46,26 @@ func dataAwal() (arrayBuku, int) {
 	data[3] = Peminjaman{"004", "Bulan", 8, "andi", time.Now()}
 	return data, 4
 }
-
-// indeksBuku: Mencari posisi buku berdasarkan ID (Sequential Search).
-// I.S.: Data buku terisi dan ID sudah dimasukkan.
-// F.S.: Mengembalikan indeks buku, atau -1 jika tidak ketemu.
-func indeksBuku(data *arrayBuku, jumlah int, id string) int {
-	for i := 0; i < jumlah; i++ {
-		if strings.EqualFold(data[i].idbuku, strings.TrimSpace(id)) {
-			return i
-		}
+// PeminjamAwal: Mengisi 1 transaksi dummy yang sudah telat 8 hari.
+// I.S.: Array transaksi masih kosong (jumlahTransaksi = 0).
+// F.S.: Terisi 1 transaksi dummy bertanggal 8 hari lalu dan jumlahTransaksi = 1.
+func PeminjamAwal(transaksi *arrayTransaksi, jumlahTransaksi *int) {
+	transaksi[0] = TransaksiPeminjaman{
+		id:       1,
+		idbuku:   "002", // Laskar Pelangi
+		peminjam: "Budi (Telat 8 Hari)",
+		jumlah:   2,
+		tanggal:  time.Now().AddDate(0, 0, -8), // 8 hari yang lalu
 	}
-	return -1
-}
+	*jumlahTransaksi = 1
+} 
+// **********************************************************************
 
+
+
+
+
+// **********************************************************************
 // pinjamanBuku: Mencatat transaksi peminjaman buku.
 // I.S.: Data buku, transaksi, dan input ID/nama/jumlah sudah siap.
 // F.S.: Stok buku berkurang, transaksi bertambah, mengembalikan true jika berhasil atau false jika gagal.
@@ -124,6 +119,53 @@ func kembalikanBuku(data *arrayBuku, jumlahBuku int, transaksi *arrayTransaksi, 
 	return false
 }
 
+// hitungDenda: Menghitung denda keterlambatan buku (> 7 hari).
+// I.S.: hariBerlalu adalah jumlah hari sejak buku dipinjam.
+// F.S.: Mengembalikan 0 jika <= 7 hari, atau (hariBerlalu - 7) * 1000 jika > 7 hari.
+func hitungDenda(hariBerlalu int) int {
+	if hariBerlalu > 7 {
+		return (hariBerlalu - 7) * 1000
+	}
+	return 0
+}
+
+// kembalikanDenganDenda: Memproses pengembalian buku sekaligus menghitung denda.
+// I.S.: Data buku, transaksi, ID transaksi, dan jumlah hari berlalu sudah diinput.
+// F.S.: Jika transaksi ditemukan, stok buku kembali dan total denda dikembalikan.
+func kembalikanDenganDenda(data *arrayBuku, jumlahBuku int, transaksi *arrayTransaksi, jumlahTransaksi *int, idTransaksi int, hariBerlalu int) (bool, int) {
+	denda := hitungDenda(hariBerlalu)
+	berhasil := kembalikanBuku(data, jumlahBuku, transaksi, jumlahTransaksi, idTransaksi)
+	if !berhasil {
+		return false, 0
+	}
+	return true, denda
+}
+
+// tampilkanPeminjaman: Menampilkan daftar transaksi peminjaman aktif.
+// I.S.: Array transaksi dan jumlah transaksi sudah ada.
+// F.S.: Tabel peminjaman tampil di layar.
+func tampilkanPeminjaman(transaksi *arrayTransaksi, jumlah int) {
+	if jumlah == 0 {
+		fmt.Println("Belum ada peminjaman aktif.")
+		return
+	}
+	fmt.Println("+------+-------+---------------------------+--------+------------+")
+	fmt.Printf("| %-4s | %-5s | %-25s | %-6s | %-10s |\n", "ID", "Buku", "Peminjam", "Jumlah", "Tanggal")
+	fmt.Println("+------+-------+---------------------------+--------+------------+")
+	for i := 0; i < jumlah; i++ {
+		t := transaksi[i]
+		fmt.Printf("| %-4d | %-5s | %-25s | %-6d | %-10s |\n",
+			t.id, t.idbuku, t.peminjam, t.jumlah, t.tanggal.Format("2006-01-02"))
+	}
+	fmt.Println("+------+-------+---------------------------+--------+------------+")
+}
+// **********************************************************************
+
+
+
+
+
+// **********************************************************************
 // tampilkanBuku: Menampilkan tabel data buku.
 // I.S.: Data buku dan daftar indeks sudah tersedia.
 // F.S.: Tabel buku tampil di layar.
@@ -158,11 +200,31 @@ func tampilMenu() {
 	fmt.Println("|  4. Kembalikan Buku                          |")
 	fmt.Println("|  5. Cari Buku (Sequential & Binary Search)   |")
 	fmt.Println("|  6. Urutkan Buku (Selection & Insertion)     |")
-	fmt.Println("|  7. Kembalikan + Cek Denda (>7 Hari)         |")
+	fmt.Println("|  7. Kembalikan                               |")
 	fmt.Println("|  0. Keluar                                   |")
 	fmt.Println("+==============================================+")
 }
+// **********************************************************************
 
+
+
+
+// **********************************************************************
+// bersihkanLayar: Membersihkan layar terminal.
+// I.S.: Layar menampilkan output sebelumnya.
+// F.S.: Layar menjadi bersih.
+func bersihkanLayar() {
+	fmt.Print("\033[H\033[2J")
+}
+
+
+// tungguEnter: Menahan layar sampai user tekan Enter.
+// I.S.: Pesan output sedang tampil.
+// F.S.: User sudah menekan Enter.
+func tungguEnter(scanner *bufio.Scanner) {
+	fmt.Print("\nTekan ENTER untuk melanjutkan...")
+	scanner.Scan()
+}
 // bacaBaris: Membaca satu baris teks dari user.
 // I.S.: Scanner siap membaca input.
 // F.S.: Mengembalikan teks input dan status true/false.
@@ -190,29 +252,24 @@ func bacaBilangan(scanner *bufio.Scanner, prompt string) (int, bool) {
 		fmt.Println("Masukkan bilangan bulat nol atau lebih.")
 	}
 }
+// **********************************************************************
 
-// tampilkanPeminjaman: Menampilkan daftar transaksi peminjaman aktif.
-// I.S.: Array transaksi dan jumlah transaksi sudah ada.
-// F.S.: Tabel peminjaman tampil di layar.
-func tampilkanPeminjaman(transaksi *arrayTransaksi, jumlah int) {
-	if jumlah == 0 {
-		fmt.Println("Belum ada peminjaman aktif.")
-		return
-	}
-	fmt.Println("+------+-------+---------------------------+--------+------------+")
-	fmt.Printf("| %-4s | %-5s | %-25s | %-6s | %-10s |\n", "ID", "Buku", "Peminjam", "Jumlah", "Tanggal")
-	fmt.Println("+------+-------+---------------------------+--------+------------+")
+
+
+
+
+// **********************************************************************
+// indeksBuku: Mencari posisi buku berdasarkan ID (Sequential Search).
+// I.S.: Data buku terisi dan ID sudah dimasukkan.
+// F.S.: Mengembalikan indeks buku, atau -1 jika tidak ketemu.
+func indeksBuku(data *arrayBuku, jumlah int, id string) int {
 	for i := 0; i < jumlah; i++ {
-		t := transaksi[i]
-		fmt.Printf("| %-4d | %-5s | %-25s | %-6d | %-10s |\n",
-			t.id, t.idbuku, t.peminjam, t.jumlah, t.tanggal.Format("2006-01-02"))
+		if strings.EqualFold(data[i].idbuku, strings.TrimSpace(id)) {
+			return i
+		}
 	}
-	fmt.Println("+------+-------+---------------------------+--------+------------+")
+	return -1
 }
-
-// =========================================================================
-// TAMBAHAN FITUR: SEARCHING, SORTING, STATUS BUKU, DENDA, DAN DUMMY TELAT
-// =========================================================================
 
 // sequentialSearchJudul: Mencari buku berdasarkan judul secara berurutan.
 // I.S.: Data buku terisi dan kata kunci judul sudah dimasukkan.
@@ -311,42 +368,10 @@ func tampilkanBukuStatus(data *arrayBuku, transaksi *arrayTransaksi, jumlahBuku,
 	}
 	fmt.Println("+------+---------------------------+----------------------+--------+------------+----------+")
 }
+// **********************************************************************
 
-// hitungDenda: Menghitung denda keterlambatan buku (> 7 hari).
-// I.S.: hariBerlalu adalah jumlah hari sejak buku dipinjam.
-// F.S.: Mengembalikan 0 jika <= 7 hari, atau (hariBerlalu - 7) * 1000 jika > 7 hari.
-func hitungDenda(hariBerlalu int) int {
-	if hariBerlalu > 7 {
-		return (hariBerlalu - 7) * 1000
-	}
-	return 0
-}
 
-// kembalikanDenganDenda: Memproses pengembalian buku sekaligus menghitung denda.
-// I.S.: Data buku, transaksi, ID transaksi, dan jumlah hari berlalu sudah diinput.
-// F.S.: Jika transaksi ditemukan, stok buku kembali dan total denda dikembalikan.
-func kembalikanDenganDenda(data *arrayBuku, jumlahBuku int, transaksi *arrayTransaksi, jumlahTransaksi *int, idTransaksi int, hariBerlalu int) (bool, int) {
-	denda := hitungDenda(hariBerlalu)
-	berhasil := kembalikanBuku(data, jumlahBuku, transaksi, jumlahTransaksi, idTransaksi)
-	if !berhasil {
-		return false, 0
-	}
-	return true, denda
-}
 
-// PeminjamAwal: Mengisi 1 transaksi dummy yang sudah telat 8 hari.
-// I.S.: Array transaksi masih kosong (jumlahTransaksi = 0).
-// F.S.: Terisi 1 transaksi dummy bertanggal 8 hari lalu dan jumlahTransaksi = 1.
-func PeminjamAwal(transaksi *arrayTransaksi, jumlahTransaksi *int) {
-	transaksi[0] = TransaksiPeminjaman{
-		id:       1,
-		idbuku:   "002", // Laskar Pelangi
-		peminjam: "Budi (Telat 8 Hari)",
-		jumlah:   2,
-		tanggal:  time.Now().AddDate(0, 0, -8), // 8 hari yang lalu
-	}
-	*jumlahTransaksi = 1
-}
 
 // main: Prosedur utama menjalankan program CLI.
 // I.S.: Program dimulai dan data awal belum dimuat ke array utama.
