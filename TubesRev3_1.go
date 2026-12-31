@@ -75,14 +75,12 @@ func pinjamanBuku(data *arrayBuku, jumlahBuku int, transaksi *arrayTransaksi, ju
 		strings.TrimSpace(peminjam) == "" || data[idx].jumlahBuku < jumlah {
 		return false
 	}
-
 	idTransaksi := 1
 	for i := 0; i < *jumlahTransaksi; i++ {
 		if transaksi[i].id >= idTransaksi {
 			idTransaksi = transaksi[i].id + 1
 		}
 	}
-
 	transaksi[*jumlahTransaksi] = TransaksiPeminjaman{
 		id:       idTransaksi,
 		idbuku:   data[idx].idbuku,
@@ -141,6 +139,31 @@ func kembalikanDenganDenda(data *arrayBuku, jumlahBuku int, transaksi *arrayTran
 	return true, denda
 }
 
+// **********************************************************************
+
+
+
+
+
+// **********************************************************************
+
+// tampilkanBukuStatus: Menampilkan tabel buku beserta status peminjamannya.
+// I.S.: Data buku dan transaksi sudah tersedia.
+// F.S.: Tabel buku beserta kolom status tampil di layar.
+func tampilkanBukuStatus(data *arrayBuku, transaksi *arrayTransaksi, jumlahBuku, jumlahTransaksi int) {
+	fmt.Println("+------+---------------------------+----------------------+--------+------------+----------+")
+	fmt.Printf("| %-4s | %-25s | %-20s | %-6s | %-10s | %-8s |\n", "ID", "Judul", "Pengarang", "Jumlah", "Tanggal", "Status")
+	fmt.Println("+------+---------------------------+----------------------+--------+------------+----------+")
+	for i := 0; i < jumlahBuku; i++ {
+		b := data[i]
+		st := statusBuku(b.idbuku, transaksi, jumlahTransaksi)
+		fmt.Printf("| %-4s | %-25s | %-20s | %-6d | %-10s | %-8s |\n",
+			b.idbuku, b.judulBuku, b.pengarang, b.jumlahBuku,
+			b.tanggal.Format("2006-01-02"), st)
+	}
+	fmt.Println("+------+---------------------------+----------------------+--------+------------+----------+")
+}
+
 // tampilkanPeminjaman: Menampilkan daftar transaksi peminjaman aktif.
 // I.S.: Array transaksi dan jumlah transaksi sudah ada.
 // F.S.: Tabel peminjaman tampil di layar.
@@ -159,13 +182,7 @@ func tampilkanPeminjaman(transaksi *arrayTransaksi, jumlah int) {
 	}
 	fmt.Println("+------+-------+---------------------------+--------+------------+")
 }
-// **********************************************************************
 
-
-
-
-
-// **********************************************************************
 // tampilkanBuku: Menampilkan tabel data buku.
 // I.S.: Data buku dan daftar indeks sudah tersedia.
 // F.S.: Tabel buku tampil di layar.
@@ -270,7 +287,6 @@ func indeksBuku(data *arrayBuku, jumlah int, id string) int {
 	}
 	return -1
 }
-
 // sequentialSearchJudul: Mencari buku berdasarkan judul secara berurutan.
 // I.S.: Data buku terisi dan kata kunci judul sudah dimasukkan.
 // F.S.: Mengembalikan indeks buku yang cocok, atau -1 jika tidak ada.
@@ -282,7 +298,6 @@ func sequentialSearchJudul(data *arrayBuku, jumlah int, kataKunci string) int {
 	}
 	return -1
 }
-
 // binarySearchJudul: Mencari buku berdasarkan judul dengan Binary Search.
 // I.S.: Data buku sudah terurut naik berdasarkan judul, dan target sudah diisi.
 // F.S.: Mengembalikan indeks buku yang dicari, atau -1 jika tidak ditemukan.
@@ -290,11 +305,9 @@ func binarySearchJudul(data *arrayBuku, jumlah int, target string) int {
 	kiri := 0
 	kanan := jumlah - 1
 	cari := strings.ToLower(strings.TrimSpace(target))
-
 	for kiri <= kanan {
 		tengah := (kiri + kanan) / 2
 		judulTengah := strings.ToLower(data[tengah].judulBuku)
-
 		if judulTengah == cari {
 			return tengah
 		} else if judulTengah < cari {
@@ -352,22 +365,8 @@ func statusBuku(idbuku string, transaksi *arrayTransaksi, jumlahTransaksi int) s
 	return "Tersedia"
 }
 
-// tampilkanBukuStatus: Menampilkan tabel buku beserta status peminjamannya.
-// I.S.: Data buku dan transaksi sudah tersedia.
-// F.S.: Tabel buku beserta kolom status tampil di layar.
-func tampilkanBukuStatus(data *arrayBuku, transaksi *arrayTransaksi, jumlahBuku, jumlahTransaksi int) {
-	fmt.Println("+------+---------------------------+----------------------+--------+------------+----------+")
-	fmt.Printf("| %-4s | %-25s | %-20s | %-6s | %-10s | %-8s |\n", "ID", "Judul", "Pengarang", "Jumlah", "Tanggal", "Status")
-	fmt.Println("+------+---------------------------+----------------------+--------+------------+----------+")
-	for i := 0; i < jumlahBuku; i++ {
-		b := data[i]
-		st := statusBuku(b.idbuku, transaksi, jumlahTransaksi)
-		fmt.Printf("| %-4s | %-25s | %-20s | %-6d | %-10s | %-8s |\n",
-			b.idbuku, b.judulBuku, b.pengarang, b.jumlahBuku,
-			b.tanggal.Format("2006-01-02"), st)
-	}
-	fmt.Println("+------+---------------------------+----------------------+--------+------------+----------+")
-}
+
+
 // **********************************************************************
 
 
